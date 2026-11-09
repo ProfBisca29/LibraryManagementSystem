@@ -1,0 +1,23 @@
+cmake_minimum_required(VERSION 3.16)
+project(LibraryManagementSystem LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Default to Release (fast) when nobody picks a build type.
+# Always use Release for timing experiments, Debug can be way slower.
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
+
+# Tells the code where the data folder is, so it works from any build folder
+# on both Windows and Mac.
+set(DATA_DIR "${CMAKE_SOURCE_DIR}/data")
+
+# Program 1: turns Kaggle's Books.csv into data/library_1M.csv
+add_executable(generate_dataset src/GenerateDataset.cpp)
+target_compile_definitions(generate_dataset PRIVATE DATA_DIR="${DATA_DIR}")
+
+# Program 2: the command line library menu
+add_executable(library src/main.cpp)
+target_compile_definitions(library PRIVATE DATA_DIR="${DATA_DIR}")
