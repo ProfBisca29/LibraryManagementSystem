@@ -82,6 +82,9 @@ inline std::string jsonText(const std::string& line, const std::string& key) {
                 value += next;  // \" becomes "  and  \\ becomes \  .
             }
             pos += 2;
+        } else if (c == '\t') {
+            value += ' ';  // a stray tab also becomes a space
+            pos++;
         } else {
             value += c;
             pos++;
@@ -90,19 +93,17 @@ inline std::string jsonText(const std::string& line, const std::string& key) {
     return value;
 }
 
-// Turns a date like "2004-09" or "2003-06-21" into the year 2004.
-// Returns 0 if the date is empty or doesn't start with 4 digits.
+// Turns a date like "2004-09" into the year 2004.
+// stoi reads the number at the start and stops at the "-".
+// If the date is empty or doesn't start with a number, stoi throws an error
+// and we use 0, which means the year is unknown.
 inline int yearFrom(const std::string& date) {
     int year = 0;
-    if (date.size() < 4) {
-        return year;
+    try {
+        year = std::stoi(date);
+    } catch (...) {
+        year = 0;
     }
-    for (int i = 0; i < 4; i++) {
-        if (date[i] < '0' || date[i] > '9') {
-            return year;
-        }
-    }
-    year = std::stoi(date.substr(0, 4));
     return year;
 }
 
@@ -140,27 +141,19 @@ inline std::vector<Book> loadGoodreadsBooks(const std::string& path, int& skippe
     return books;
 }
 
-// ---------- reading and writing our own CSV file ----------
+// ---------- reading and writing our own library file ----------
+//
+// Our file (library_1M.csv) puts a TAB between fields instead of a comma.
+// Lots of titles have commas in them, like "Harry Potter, Book 5", but no title
+// ever has a tab, because jsonText turns tabs into spaces. So splitting on tabs
+// is always safe, and we don't need any special quote handling.
 
-// Splits one line of a CSV file into its fields.
-// Some titles have commas in them, so CSV files put those in quotes:
-//   2,"Harry Potter, Book 5",J.K. Rowling,2004
-// We only split on commas that are NOT inside quotes.
-inline std::vector<std::string> splitCsvLine(const std::string& line) {
+// Splits one line of our file into its fields, cutting at every tab.
+inline std::vector<std::string> splitLine(const std::string& line) {
     std::vector<std::string> fields;
     std::string current;
-    bool inQuotes = false;
-
-    for (size_t i = 0; i < line.size(); i++) {
-        char c = line[i];
-        if (c == '"') {
-            if (inQuotes && i + 1 < line.size() && line[i + 1] == '"') {
-                current += '"';  // two quotes in a row means one real quote
-                i++;
-            } else {
-                inQuotes = !inQuotes;
-            }
-        } else if (c == ',' && !inQuotes) {
+    for (char c : line) {
+        if (c == '\t') {
             fields.push_back(current);  // end of this field
             current = "";
         } else if (c != '\r') {
@@ -171,37 +164,17 @@ inline std::vector<std::string> splitCsvLine(const std::string& line) {
     return fields;
 }
 
-// Gets text ready to write into a CSV file.
-// If it has a comma or quote, we wrap it in quotes so splitCsvLine can read it back.
-inline std::string csvField(const std::string& text) {
-    std::string field;
-    if (text.find(',') == std::string::npos && text.find('"') == std::string::npos) {
-        field = text;
-        return field;
-    }
-    field = "\"";
-    for (char c : text) {
-        if (c == '"') {
-            field += "\"\"";
-        } else {
-            field += c;
-        }
-    }
-    field += "\"";
-    return field;
-}
-
-// Saves every book to a CSV file, one book per line.
+// Saves every book to our file, one book per line, with tabs between fields.
 inline void saveLibrary(const std::string& path, const std::vector<Book>& books) {
     std::ofstream file(path);
-    file << "BookID,ISBN,Title,Author,Year,BorrowedBy\n";
+    file << "BookID\tISBN\tTitle\tAuthor\tYear\tBorrowedBy\n";
     for (const Book& book : books) {
-        file << book.bookId << ","
-             << csvField(book.isbn) << ","
-             << csvField(book.title) << ","
-             << csvField(book.author) << ","
-             << book.year << ","
-             << csvField(book.borrowedBy) << "\n";
+        file << book.bookId << "\t"
+             << book.isbn << "\t"
+             << book.title << "\t"
+             << book.author << "\t"
+             << book.year << "\t"
+             << book.borrowedBy << "\n";
     }
 }
 
@@ -214,7 +187,7 @@ inline std::vector<Book> loadLibrary(const std::string& path) {
     std::getline(file, line);  // skip the header row
 
     while (std::getline(file, line)) {
-        std::vector<std::string> fields = splitCsvLine(line);
+        std::vector<std::string> fields = splitLine(line);
         if (fields.size() != 6) {
             continue;
         }
