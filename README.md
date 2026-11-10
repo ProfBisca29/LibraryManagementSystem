@@ -79,9 +79,9 @@ so they stay off it. Share `library_1M.csv` with Google Drive instead.
 |---|---|
 | Dataset, generator, first menu | Sarem (done) |
 | Unsorted array, sorted array and hash table classes with insert, delete and search | Sergio |
-| Linear search, binary search, interpolation search | Sergio |
+| Linear search, binary search, interpolation search (maybe we will have to see how hard the implementation is) | Sergio & Sarem |
 | Insertion sort, merge sort | Andrew |
 | Quick sort, radix sort | Andrew |
 | Timing code (`std::chrono`), runs at 10k / 100k / 500k / 1M, results CSV | Sarem |
-| Qt window UI | Everyone|
+| Qt window UI | Sarem |
 | Experiments, graphs, report | Everyone |
