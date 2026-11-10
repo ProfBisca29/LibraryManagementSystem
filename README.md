@@ -76,11 +76,9 @@ because the shuffle uses a fixed seed (42), everyone gets the exact same file.
 |---|---|
 | Dataset loader, million-record generator, first menu | Sarem (done) |
 | Unsorted array, sorted array and hash table classes with insert, delete and search | Sergio |
-| Linear search, binary search, interpolation search | Sergio |
-| Insertion sort, merge sort | Andrew |
+| Linear search, binary search, interpolation search (We will have to see how to implement, this is a maybe) | Sarem |
+| Insertion sort, merge sort | Sarem & Sergio |
 | Quick sort, radix sort | Andrew |
 | Timing code (`std::chrono`), runs at 10k / 100k / 500k / 1M, results CSV | Sarem |
-| Qt window UI | Andrew |
+| Qt window UI (This may take a longer time than we think so far at how QT is difficult to navigate | Everyone |
 | Experiments, graphs, report, slides | Everyone |
-
-Starter code was drafted with help from Claude (AI) and reviewed by the team.
