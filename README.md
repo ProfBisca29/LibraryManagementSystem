@@ -119,5 +119,3 @@ stay off GitHub. Share `library_1M.csv` with Google Drive instead.
 | Extra if time: radix sort, interpolation search, sort by title | Andrew / Sergio |
 | Qt window UI (`library_gui`) | Done |
 | Slides and final demo | Everyone |
-
-Starter code was drafted with help from Claude (AI) and reviewed by the team.
