@@ -14,10 +14,12 @@ endif()
 # on both Windows and Mac.
 set(DATA_DIR "${CMAKE_SOURCE_DIR}/data")
 
-# Program 1: turns Kaggle's Books.csv into data/library_1M.csv
-add_executable(generate_dataset src/GenerateDataset.cpp)
+# Program 1: turns data/books_1M.json (from Kaggle) into data/library_1M.csv
+add_executable(generate_dataset src/GenerateDataset.cpp src/Book.h src/Dataset.h)
 target_compile_definitions(generate_dataset PRIVATE DATA_DIR="${DATA_DIR}")
 
 # Program 2: the command line library menu
-add_executable(library src/main.cpp)
+# (the .h files are listed so they show up in Qt Creator's project tree)
+add_executable(library src/main.cpp src/Book.h src/Dataset.h src/User.h
+               src/Search.h src/Sort.h src/Timer.h src/Experiment.h)
 target_compile_definitions(library PRIVATE DATA_DIR="${DATA_DIR}")
