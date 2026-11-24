@@ -1,0 +1,18 @@
+# Build folders
+build/
+build-*/
+cmake-build-*/
+
+# Qt Creator settings (each person has their own)
+CMakeLists.txt.user*
+
+# Data files are too big for GitHub. Share library_1M.csv with Google Drive.
+data/*.csv
+data/*.json
+
+# Results from timing experiments
+results*.csv
+
+# Mac and Windows junk
+.DS_Store
+Thumbs.db
