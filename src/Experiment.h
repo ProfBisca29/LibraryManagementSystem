@@ -32,7 +32,7 @@ const int SORT_RUNS = 3;
 
 // How many searches we time at each size. We report the average per search.
 // Binary and hash table searches are so fast that we need lots of them,
-// so the total time is long enough that a small hiccup on the computer
+// so the total time is long enough that a small problem on the computer
 // doesn't throw off the result.
 const int LINEAR_SEARCHES = 1000;
 const int FAST_SEARCHES = 100000;  // for binary search and the hash table
