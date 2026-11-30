@@ -14,13 +14,13 @@ struct Book {
     std::string title;       // from Goodreads
     std::string author;      // from Goodreads
     int year = 0;            // from Goodreads (0 means unknown)
-    std::string borrowedBy;  // the ID of the user who has it, empty if it's available
+    std::string borrowedBy;  // "yes" if someone has it right now, empty if it's available
 
     // Builds one line of text describing this book, for printing.
     std::string toString() const {
         std::string status = "Available";
         if (borrowedBy != "") {
-            status = "Borrowed by user #" + borrowedBy;
+            status = "Borrowed";
         }
         std::string info = "#" + std::to_string(bookId) + " | " + title + " | "
                          + author + " | " + std::to_string(year) + " | " + status;

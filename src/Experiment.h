@@ -1,5 +1,5 @@
 // Experiment.h
-// The scale-up test (menu option 9).
+// The scale-up test.
 //
 // We start small and scale up: run every search and sort on 10,000 books,
 // then 50,000, 100,000, 500,000 and 1,000,000, and time each one.
@@ -11,7 +11,9 @@
 //   O(n log n)  goes up a bit more than 10 times
 //   O(n^2)      goes up about 100 times
 //
-// Every result is also saved to data/results.csv so we can make graphs for the report.
+// Every run is stamped with the date and time it ran, and saved two ways:
+//   data/results.csv          just the latest run
+//   data/results_history.csv  every run ever, so we can look back at the last 25
 
 #pragma once
 
@@ -28,30 +30,53 @@
 // How many times we run each sort. We report the average.
 const int SORT_RUNS = 3;
 
-// How many different IDs we search for at each size. We report the average per search.
-const int SEARCHES = 100;
+// How many searches we time at each size. We report the average per search.
+// Binary and hash table searches are so fast that we need lots of them,
+// so the total time is long enough that a small hiccup on the computer
+// doesn't throw off the result.
+const int LINEAR_SEARCHES = 1000;
+const int FAST_SEARCHES = 100000;  // for binary search and the hash table
 
-// Insertion sort is O(n^2). Past this size it would take minutes to hours, so we skip it.
+// Insertion sort is O(n^2). Past this size the test would take minutes, so we skip it here.
 const int INSERTION_LIMIT = 100000;
 
-// Prints one result on the screen and saves it as one line in the results file.
-inline void saveResult(std::ofstream& file, int books, const std::string& algorithm,
-                       const std::string& bigO, double microseconds) {
+// One result: when the test ran, how many books, which algorithm, and how long it took.
+struct ResultRow {
+    std::string runTime;
+    int books = 0;
+    std::string algorithm;
+    std::string bigO;
+    double microseconds = 0;
+};
+
+// Prints one result and saves it to both files.
+inline void saveResult(std::ofstream& latest, std::ofstream& history, const std::string& runTime,
+                       int books, const std::string& algorithm, const std::string& bigO,
+                       double microseconds) {
     std::cout << "  " << algorithm << " (" << bigO << "): " << formatTime(microseconds) << std::endl;
-    file << books << "," << algorithm << "," << bigO << "," << microseconds << "\n";
-    file.flush();  // write it now, so nothing is lost if the test is stopped early
+    latest << books << "," << algorithm << "," << bigO << "," << microseconds << "\n";
+    history << runTime << "," << books << "," << algorithm << "," << bigO << "," << microseconds << "\n";
+    latest.flush();  // write it now, so nothing is lost if the test is stopped early
+    history.flush();
 }
 
 // Times one sort, SORT_RUNS times, each on a fresh unsorted copy. Returns the average.
-// sortFunction is the sort to run (insertionSort, mergeSort or quickSort).
-// The last sorted copy is saved into sortedResult.
-inline double timeSort(void (*sortFunction)(std::vector<int>&, bool),
-                       const std::vector<int>& unsortedIds, std::vector<int>& sortedResult) {
+// sortName says which sort to run. The last sorted copy is saved into sortedResult.
+inline double timeSort(const std::string& sortName, const std::vector<int>& unsortedIds,
+                       std::vector<int>& sortedResult) {
     double total = 0;
     for (int run = 0; run < SORT_RUNS; run++) {
         std::vector<int> copy = unsortedIds;  // fresh unsorted copy (not timed)
         auto start = std::chrono::steady_clock::now();
-        sortFunction(copy, true);
+        if (sortName == "Insertion sort") {
+            insertionSort(copy, 600);  // up to 10 minutes, so it always finishes here
+        } else if (sortName == "Merge sort") {
+            mergeSort(copy);
+        } else if (sortName == "Quick sort") {
+            quickSort(copy);
+        } else {
+            radixSort(copy);
+        }
         total += microsecondsSince(start);
         sortedResult = copy;
     }
@@ -59,10 +84,21 @@ inline double timeSort(void (*sortFunction)(std::vector<int>&, bool),
     return average;
 }
 
-// Runs the whole scale-up test on the book IDs and saves the results to resultsPath.
-inline void runScaleTest(const std::vector<int>& allIds, const std::string& resultsPath) {
-    std::ofstream file(resultsPath);
-    file << "Books,Algorithm,BigO,Microseconds\n";
+// Runs the whole scale-up test on the book IDs.
+// Returns the date and time it ran, like "2026-11-29 16:30:12".
+inline std::string runScaleTest(const std::vector<int>& allIds, const std::string& latestPath,
+                                const std::string& historyPath) {
+    std::string runTime = currentDateTime();
+    std::cout << "Scale-up test started " << runTime << std::endl;
+
+    std::ofstream latest(latestPath);
+    latest << "Books,Algorithm,BigO,Microseconds\n";
+
+    bool newHistory = !std::ifstream(historyPath).good();  // is this the first run ever?
+    std::ofstream history(historyPath, std::ios::app);     // app = add to the end, keep old runs
+    if (newHistory) {
+        history << "RunTime,Books,Algorithm,BigO,Microseconds\n";
+    }
 
     std::vector<int> sizes = {10000, 50000, 100000, 500000, 1000000};
 
@@ -78,26 +114,35 @@ inline void runScaleTest(const std::vector<int>& allIds, const std::string& resu
         // ---- SORTS (average of SORT_RUNS runs each) ----
         std::vector<int> sortedIds;
         if (n <= INSERTION_LIMIT) {
-            double time = timeSort(insertionSort, ids, sortedIds);
-            saveResult(file, n, "Insertion sort", "O(n^2)", time);
+            double time = timeSort("Insertion sort", ids, sortedIds);
+            saveResult(latest, history, runTime, n, "Insertion sort", "O(n^2)", time);
         } else {
             std::cout << "  Insertion sort (O(n^2)): skipped, too slow at this size" << std::endl;
         }
-        double mergeTime = timeSort(mergeSort, ids, sortedIds);
-        saveResult(file, n, "Merge sort", "O(n log n)", mergeTime);
-        double quickTime = timeSort(quickSort, ids, sortedIds);
-        saveResult(file, n, "Quick sort", "O(n log n)", quickTime);
+        double mergeTime = timeSort("Merge sort", ids, sortedIds);
+        saveResult(latest, history, runTime, n, "Merge sort", "O(n log n)", mergeTime);
+        double quickTime = timeSort("Quick sort", ids, sortedIds);
+        saveResult(latest, history, runTime, n, "Quick sort", "O(n log n)", quickTime);
+        double radixTime = timeSort("Radix sort", ids, sortedIds);
+        saveResult(latest, history, runTime, n, "Radix sort", "O(d*n)", radixTime);
 
-        if (!isSorted(sortedIds, true)) {
+        if (!isSorted(sortedIds)) {
             std::cout << "  WARNING: the sort result is out of order!" << std::endl;
         }
 
-        // ---- SEARCHES (average of SEARCHES different IDs) ----
-        // Pick IDs spread evenly through the unsorted array, so linear search
-        // sometimes finds them early and sometimes late (n/2 steps on average).
-        std::vector<int> targets;
-        for (int k = 0; k < SEARCHES; k++) {
-            targets.push_back(ids[k * (n / SEARCHES)]);
+        // ---- SEARCHES ----
+        // Linear search targets: IDs spread evenly through the unsorted array, so
+        // linear search sometimes finds them early and sometimes late
+        // (n/2 steps on average).
+        std::vector<int> linearTargets;
+        for (int k = 0; k < LINEAR_SEARCHES; k++) {
+            linearTargets.push_back(ids[k * (n / LINEAR_SEARCHES)]);
+        }
+        // Binary and hash table targets: walk through the unsorted array, which is in
+        // random order, so we look up random IDs. At small sizes it wraps around.
+        std::vector<int> fastTargets;
+        for (int k = 0; k < FAST_SEARCHES; k++) {
+            fastTargets.push_back(ids[k % n]);
         }
 
         // Build a hash table of the same IDs (not timed, we only time the searching).
@@ -106,33 +151,85 @@ inline void runScaleTest(const std::vector<int>& allIds, const std::string& resu
         int found = 0;  // we count what we find so the compiler can't skip the searches
 
         auto start = std::chrono::steady_clock::now();
-        for (int target : targets) {
+        for (int target : linearTargets) {
             if (linearSearch(ids, target) != -1) {
                 found++;
             }
         }
-        saveResult(file, n, "Linear search", "O(n)", microsecondsSince(start) / SEARCHES);
+        saveResult(latest, history, runTime, n, "Linear search", "O(n)",
+                   microsecondsSince(start) / LINEAR_SEARCHES);
 
         start = std::chrono::steady_clock::now();
-        for (int target : targets) {
+        for (int target : fastTargets) {
             if (binarySearch(sortedIds, target) != -1) {
                 found++;
             }
         }
-        saveResult(file, n, "Binary search", "O(log n)", microsecondsSince(start) / SEARCHES);
+        saveResult(latest, history, runTime, n, "Binary search", "O(log n)",
+                   microsecondsSince(start) / FAST_SEARCHES);
 
         start = std::chrono::steady_clock::now();
-        for (int target : targets) {
+        for (int target : fastTargets) {
             if (hashTable.count(target) > 0) {
                 found++;
             }
         }
-        saveResult(file, n, "Hash table search", "O(1)", microsecondsSince(start) / SEARCHES);
+        saveResult(latest, history, runTime, n, "Hash table search", "O(1)",
+                   microsecondsSince(start) / FAST_SEARCHES);
 
-        if (found != SEARCHES * 3) {
+        if (found != LINEAR_SEARCHES + FAST_SEARCHES * 2) {
             std::cout << "  WARNING: some searches missed an ID that is there!" << std::endl;
         }
     }
 
-    std::cout << std::endl << "Saved all results to " << resultsPath << std::endl;
+    std::cout << std::endl << "Saved to " << latestPath << " and " << historyPath << std::endl;
+    return runTime;
+}
+
+// Reads every result from results_history.csv.
+inline std::vector<ResultRow> loadHistory(const std::string& historyPath) {
+    std::vector<ResultRow> rows;
+    std::ifstream file(historyPath);
+    std::string line;
+    std::getline(file, line);  // skip the header row
+    while (std::getline(file, line)) {
+        // split at the commas: RunTime,Books,Algorithm,BigO,Microseconds
+        std::vector<std::string> fields;
+        std::string current;
+        for (char c : line) {
+            if (c == ',') {
+                fields.push_back(current);
+                current = "";
+            } else if (c != '\r') {
+                current += c;
+            }
+        }
+        fields.push_back(current);
+        if (fields.size() != 5) {
+            continue;
+        }
+        ResultRow row;
+        row.runTime = fields[0];
+        row.books = std::stoi(fields[1]);
+        row.algorithm = fields[2];
+        row.bigO = fields[3];
+        row.microseconds = std::stod(fields[4]);
+        rows.push_back(row);
+    }
+    return rows;
+}
+
+// Returns the run times of the last 25 runs, newest first.
+inline std::vector<std::string> lastRuns(const std::vector<ResultRow>& rows, int howMany = 25) {
+    std::vector<std::string> runs;  // each run time once, oldest first
+    for (const ResultRow& row : rows) {
+        if (runs.empty() || runs.back() != row.runTime) {
+            runs.push_back(row.runTime);
+        }
+    }
+    std::vector<std::string> newestFirst;
+    for (int i = (int)runs.size() - 1; i >= 0 && (int)newestFirst.size() < howMany; i--) {
+        newestFirst.push_back(runs[i]);
+    }
+    return newestFirst;
 }

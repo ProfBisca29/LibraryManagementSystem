@@ -12,6 +12,7 @@
 
 #pragma once
 
+#include <string>
 #include <vector>
 
 // ---------- LINEAR SEARCH: O(n) ----------
@@ -85,6 +86,22 @@ inline bool removeSorted(std::vector<int>& sortedIds, int id) {
     }
     sortedIds.erase(sortedIds.begin() + spot);
     return true;
+}
+
+// ---------- FIND EVERY ID THAT STARTS WITH SOME DIGITS: O(n) ----------
+// Example: "87" matches 87, 870, 8712, 87005, and so on.
+// We go through the sorted array and check the first digits of each ID.
+// Because the array is sorted, the first match is the first occurrence,
+// and we keep going to collect all of them.
+inline std::vector<int> findIdsStartingWith(const std::vector<int>& sortedIds, const std::string& digits) {
+    std::vector<int> matches;
+    for (int id : sortedIds) {
+        std::string idText = std::to_string(id);
+        if (idText.substr(0, digits.size()) == digits) {
+            matches.push_back(id);
+        }
+    }
+    return matches;
 }
 
 // UNSORTED ARRAY DELETE: O(n)

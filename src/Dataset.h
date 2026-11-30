@@ -13,8 +13,10 @@
 
 #pragma once
 
+#include <filesystem>
 #include <fstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "Book.h"
@@ -164,21 +166,44 @@ inline std::vector<std::string> splitLine(const std::string& line) {
     return fields;
 }
 
+// Builds one line of our file for a book, with tabs between the fields.
+inline std::string bookLine(const Book& book) {
+    std::string line = std::to_string(book.bookId) + "\t" + book.isbn + "\t" + book.title + "\t"
+                     + book.author + "\t" + std::to_string(book.year) + "\t" + book.borrowedBy;
+    return line;
+}
+
 // Saves every book to our file, one book per line, with tabs between fields.
 inline void saveLibrary(const std::string& path, const std::vector<Book>& books) {
     std::ofstream file(path);
     file << "BookID\tISBN\tTitle\tAuthor\tYear\tBorrowedBy\n";
     for (const Book& book : books) {
-        file << book.bookId << "\t"
-             << book.isbn << "\t"
-             << book.title << "\t"
-             << book.author << "\t"
-             << book.year << "\t"
-             << book.borrowedBy << "\n";
+        file << bookLine(book) << "\n";
     }
 }
 
-// Reads library_1M.csv (made by generate_dataset) back into a vector.
+// CONNECTING THE FRONT END TO THE FILE:
+// Saves every book back to library_1M.csv after a change (add, edit, remove,
+// borrow, return), so the change is still there the next time the program opens.
+// It goes in the order of the unsorted array, which is the file's order. O(n).
+inline void saveCatalog(const std::string& path, const std::vector<int>& idArray,
+                        std::unordered_map<int, Book>& catalog) {
+    std::ofstream file(path);
+    file << "BookID\tISBN\tTitle\tAuthor\tYear\tBorrowedBy\n";
+    for (int id : idArray) {
+        file << bookLine(catalog[id]) << "\n";
+    }
+}
+
+// The first time the program runs, makes a copy of the original file
+// (data/library_1M_backup.csv), so we can always go back to the original books.
+inline void backupOnce(const std::string& path, const std::string& backupPath) {
+    if (!std::filesystem::exists(backupPath)) {
+        std::filesystem::copy_file(path, backupPath);
+    }
+}
+
+// Reads library_1M.csv back into a vector.
 inline std::vector<Book> loadLibrary(const std::string& path) {
     std::vector<Book> books;
 

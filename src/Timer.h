@@ -12,6 +12,7 @@
 #pragma once
 
 #include <chrono>
+#include <ctime>
 #include <iomanip>
 #include <sstream>
 #include <string>
@@ -37,5 +38,15 @@ inline std::string formatTime(double microseconds) {
         text << microseconds / 1000000 << " seconds";
     }
     std::string result = text.str();
+    return result;
+}
+
+// Returns the date and time right now, like "2026-11-29 16:30:12".
+// We stamp every scale-up test with this so we know when each result was measured.
+inline std::string currentDateTime() {
+    std::time_t now = std::time(nullptr);
+    char text[32];
+    std::strftime(text, sizeof(text), "%Y-%m-%d %H:%M:%S", std::localtime(&now));
+    std::string result = text;
     return result;
 }
