@@ -1,6 +1,6 @@
 # Library Management System (CSCI 377)
 
-Sarem Mahmood, Sergio Alegre, Andrew
+Sarem Mahmood, Sergio Alegre, Andrew Buestan
 
 A library management system in C++ that compares how different data structures
 and algorithms handle adding, deleting, searching and sorting on over a million
@@ -83,5 +83,3 @@ over `library_1M.csv`.
 
 The data files (`books_1M.json`, `library_1M.csv`, the backup and the results files) stay off GitHub.
 Share `library_1M.csv` with Google Drive.
-
-Starter code was drafted with help from Claude (AI) and reviewed by the team.
