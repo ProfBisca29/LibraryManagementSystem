@@ -1,4 +1,4 @@
-# Library Management System (CSCI 377)
+# Library Management System 
 
 Sarem Mahmood, Sergio Alegre, Andrew Buestan
 
